@@ -1,0 +1,34 @@
+# ── Secrets ───────────────────────────────────────────────────────────────────
+.env
+
+# ── Large binaries (not for version control) ──────────────────────────────────
+# Spark tarball — pulled inside the Docker image at build time
+spark/*.tgz
+spark/*.tar.gz
+spark/*.zip
+
+# PaySim dataset — download separately from Kaggle
+data/paysim/*.csv
+data/paysim/*.zip
+data/paysim/*.gz
+
+# ── Python ────────────────────────────────────────────────────────────────────
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ── Airflow runtime ───────────────────────────────────────────────────────────
+airflow/logs/**
+!airflow/logs/.gitkeep
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+

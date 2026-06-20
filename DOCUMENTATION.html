@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Distributed Fraud Detection Pipeline — Full Documentation</title>
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-light: #dbeafe;
+    --dark: #1e293b;
+    --mid: #475569;
+    --light: #f8fafc;
+    --border: #e2e8f0;
+    --code-bg: #1e1e2e;
+    --code-fg: #cdd6f4;
+    --warn-bg: #fef3c7;
+    --warn-border: #f59e0b;
+    --tip-bg: #ecfdf5;
+    --tip-border: #10b981;
+    --danger-bg: #fef2f2;
+    --danger-border: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--dark);
+    background: #fff;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+  h1 { font-size: 2.2rem; font-weight: 800; color: var(--dark); margin-bottom: 0.5rem; }
+  h2 { font-size: 1.6rem; font-weight: 700; color: var(--accent); margin: 3rem 0 1rem;
+       padding-bottom: 0.4rem; border-bottom: 2px solid var(--accent-light); }
+  h3 { font-size: 1.15rem; font-weight: 700; color: var(--dark); margin: 2rem 0 0.5rem; }
+  h4 { font-size: 1rem; font-weight: 700; color: var(--mid); margin: 1.2rem 0 0.3rem; }
+  p  { margin: 0.8rem 0; color: #334155; }
+  ul, ol { margin: 0.5rem 0 0.5rem 1.5rem; }
+  li { margin: 0.3rem 0; }
+  strong { color: var(--dark); }
+  a { color: var(--accent); }
+
+  .hero {
+    background: linear-gradient(135deg, #1e293b 0%, #1e40af 100%);
+    color: #fff; border-radius: 12px; padding: 2.5rem 2rem; margin-bottom: 2.5rem;
+  }
+  .hero h1 { color: #fff; font-size: 1.9rem; }
+  .hero .sub { color: #93c5fd; margin-top: 0.6rem; font-size: 1rem; }
+  .hero .meta { margin-top: 1.2rem; display: flex; gap: 1.5rem; flex-wrap: wrap; }
+  .hero .badge {
+    background: rgba(255,255,255,0.15); border-radius: 999px;
+    padding: 0.2rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #fff;
+  }
+
+  .toc {
+    background: var(--light); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.5rem; margin-bottom: 2.5rem;
+  }
+  .toc-title { font-weight: 700; font-size: 0.85rem; text-transform: uppercase;
+               letter-spacing: 0.08em; color: var(--mid); margin-bottom: 0.8rem; }
+  .toc ol { margin-left: 1.2rem; }
+  .toc li { margin: 0.2rem 0; font-size: 0.92rem; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  .callout {
+    border-radius: 8px; padding: 1rem 1.2rem; margin: 1.2rem 0;
+    border-left: 4px solid;
+  }
+  .callout-title { font-weight: 700; font-size: 0.85rem; text-transform: uppercase;
+                   letter-spacing: 0.06em; margin-bottom: 0.3rem; }
+  .tip  { background: var(--tip-bg);    border-color: var(--tip-border); }
+  .tip  .callout-title { color: #065f46; }
+  .warn { background: var(--warn-bg);   border-color: var(--warn-border); }
+  .warn .callout-title { color: #92400e; }
+  .info { background: var(--accent-light); border-color: var(--accent); }
+  .info .callout-title { color: #1e40af; }
+  .danger { background: var(--danger-bg); border-color: var(--danger-border); }
+  .danger .callout-title { color: #991b1b; }
+
+  pre {
+    background: var(--code-bg); color: var(--code-fg);
+    border-radius: 8px; padding: 1.2rem 1.4rem; overflow-x: auto;
+    font-size: 0.85rem; line-height: 1.6; margin: 1rem 0;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  }
+  code {
+    background: #f1f5f9; color: #0f172a; border-radius: 4px;
+    padding: 0.15em 0.4em; font-size: 0.87em;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+  table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; font-size: 0.92rem; }
+  th { background: var(--dark); color: #fff; padding: 0.6rem 1rem; text-align: left; font-weight: 600; }
+  td { padding: 0.55rem 1rem; border-bottom: 1px solid var(--border); }
+  tr:nth-child(even) td { background: var(--light); }
+
+  .arch-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem;
+    margin: 1.5rem 0;
+  }
+  .arch-box {
+    border: 2px solid var(--border); border-radius: 8px;
+    padding: 0.8rem 1rem; text-align: center;
+  }
+  .arch-box .icon { font-size: 1.6rem; margin-bottom: 0.3rem; }
+  .arch-box .label { font-weight: 700; font-size: 0.85rem; color: var(--dark); }
+  .arch-box .sub   { font-size: 0.75rem; color: var(--mid); margin-top: 0.2rem; }
+  .arch-box.blue  { border-color: #3b82f6; background: #eff6ff; }
+  .arch-box.green { border-color: #10b981; background: #ecfdf5; }
+  .arch-box.purple{ border-color: #8b5cf6; background: #f5f3ff; }
+  .arch-box.orange{ border-color: #f59e0b; background: #fffbeb; }
+
+  .medal-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.2rem 0;
+  }
+  .medal { border-radius: 10px; padding: 1.2rem; text-align: center; }
+  .bronze { background: #fef3c7; border: 2px solid #d97706; }
+  .silver { background: #f1f5f9; border: 2px solid #64748b; }
+  .gold   { background: #fefce8; border: 2px solid #ca8a04; }
+  .medal .tier { font-size: 1.4rem; font-weight: 800; margin-bottom: 0.3rem; }
+  .medal .name { font-weight: 700; font-size: 0.85rem; }
+  .medal .desc { font-size: 0.78rem; color: var(--mid); margin-top: 0.4rem; line-height: 1.4; }
+
+  .timeline { margin: 1.2rem 0; }
+  .tl-item { display: flex; gap: 1rem; margin-bottom: 1rem; }
+  .tl-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .tl-dot.red   { background: #ef4444; }
+  .tl-dot.green { background: #10b981; }
+  .tl-content { flex: 1; }
+  .tl-label { font-weight: 700; font-size: 0.9rem; }
+  .tl-desc  { font-size: 0.88rem; color: var(--mid); }
+
+  .bench { margin: 1rem 0; }
+  .bench-row { margin: 0.6rem 0; }
+  .bench-label { font-size: 0.88rem; font-weight: 600; margin-bottom: 0.2rem; display: flex; justify-content: space-between; }
+  .bench-bar-bg { height: 20px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bench-bar    { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 0.75rem; font-weight: 600; color: #fff; }
+  .bar-a { background: #ef4444; width: 97%; }
+  .bar-b { background: #3b82f6; width: 100%; }
+  .bar-c { background: #10b981; width: 62%; }
+
+  .section-num {
+    display: inline-block; background: var(--accent); color: #fff;
+    border-radius: 50%; width: 28px; height: 28px; text-align: center;
+    line-height: 28px; font-size: 0.8rem; font-weight: 700; margin-right: 0.5rem;
+  }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+
+  @media (max-width: 600px) {
+    .arch-grid, .medal-row { grid-template-columns: 1fr; }
+    body { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Distributed Fraud Detection Pipeline<br>for Mobile Payments</h1>
+  <p class="sub">End-to-end documentation — from problem statement to production concepts</p>
+  <div class="meta">
+    <span class="badge">Apache Spark 3.5</span>
+    <span class="badge">Delta Lake</span>
+    <span class="badge">Apache Airflow</span>
+    <span class="badge">MinIO</span>
+    <span class="badge">Docker Compose</span>
+    <span class="badge">57M rows</span>
+  </div>
+</div>
+
+<div class="toc">
+  <div class="toc-title">Table of Contents</div>
+  <ol>
+    <li><a href="#problem">The Problem — Why This Pipeline Exists</a></li>
+    <li><a href="#dataset">The Dataset — PaySim</a></li>
+    <li><a href="#techstack">Tech Stack — Every Tool Explained</a></li>
+    <li><a href="#architecture">System Architecture</a></li>
+    <li><a href="#medallion">Medallion Architecture (Bronze / Silver / Gold)</a></li>
+    <li><a href="#jobs">The Four Spark Jobs — Code Walkthrough</a></li>
+    <li><a href="#concepts">Key Concepts for Juniors</a></li>
+    <li><a href="#infra">Infrastructure Deep Dive</a></li>
+    <li><a href="#issues">Issues Encountered &amp; How They Were Fixed</a></li>
+    <li><a href="#benchmark">Benchmark Results &amp; What They Mean</a></li>
+    <li><a href="#improvements">What Could Be Improved</a></li>
+  </ol>
+</div>
+
+<h2 id="problem"><span class="section-num">1</span>The Problem — Why This Pipeline Exists</h2>
+
+<p>Mobile payment fraud is a multi-billion dollar problem. Every time someone sends money via a mobile app (think UPI, PayTM, Venmo, M-Pesa), there's a risk that the transaction is fraudulent — either the sender's account was compromised, the recipient is a fake merchant, or it's a money laundering chain.</p>
+
+<p>Banks and fintech companies process <strong>millions of transactions per day</strong>. You cannot inspect them one by one. You need a system that:</p>
+<ul>
+  <li>Ingests raw transaction data at scale</li>
+  <li>Cleans and enriches it</li>
+  <li>Computes features that help a model (or a rule engine) spot fraud</li>
+  <li>Stores results so analysts and ML models can query them</li>
+</ul>
+
+<p>This is exactly what this pipeline does — at a smaller scale, using synthetic data, to demonstrate the engineering patterns used in real fintech systems.</p>
+
+<div class="callout info">
+  <div class="callout-title">What "distributed" means here</div>
+  A single machine can process maybe 10M rows in memory. A distributed system splits the data across multiple machines (called <strong>workers</strong>) and processes chunks in parallel. This is why we use Spark — it coordinates work across multiple nodes automatically.
+</div>
+
+<h2 id="dataset"><span class="section-num">2</span>The Dataset — PaySim</h2>
+
+<p>We use <strong>PaySim</strong> — a synthetic dataset that simulates mobile money transactions based on real transaction patterns from a mobile money service in Africa. It was created specifically for fraud detection research.</p>
+
+<table>
+  <tr><th>Column</th><th>Description</th><th>Example</th></tr>
+  <tr><td><code>step</code></td><td>Time unit (1 step = 1 hour). PaySim simulates 31 days = 744 steps.</td><td>1, 2, 744</td></tr>
+  <tr><td><code>type</code></td><td>Transaction type</td><td>TRANSFER, CASH_OUT, PAYMENT</td></tr>
+  <tr><td><code>amount</code></td><td>Transaction amount in local currency</td><td>9839.64</td></tr>
+  <tr><td><code>nameOrig</code></td><td>Originating customer ID</td><td>C1231006815</td></tr>
+  <tr><td><code>nameDest</code></td><td>Destination account ID</td><td>M1979787155</td></tr>
+  <tr><td><code>isFraud</code></td><td>Ground truth label (1 = fraudulent)</td><td>0 or 1</td></tr>
+</table>
+
+<p>The raw CSV has <strong>6.3 million rows</strong>. To stress-test a distributed system, we scaled it to <strong>57 million rows</strong> using a 9x replication factor, adding temporal noise and spatial noise so the data looks realistic across 9 months.</p>
+
+<div class="callout warn">
+  <div class="callout-title">Why scale the data?</div>
+  On a small dataset, everything finishes in seconds and you can't observe distributed computing concepts like data skew, shuffle pressure, or memory spills. Scaling to 57M rows forces the system to actually work in parallel and surface real engineering challenges.
+</div>
+
+<h2 id="techstack"><span class="section-num">3</span>Tech Stack — Every Tool Explained</h2>
+
+<h3>Apache Spark</h3>
+<p><strong>What it is:</strong> A distributed computing engine. Think of it like Excel, but instead of running on your laptop, it splits the work across dozens (or thousands) of machines and runs everything in parallel.</p>
+<p><strong>The core idea:</strong> You write Python (or Scala/Java) code that describes <em>what</em> you want to do with the data. Spark figures out <em>how</em> to split that work across machines efficiently.</p>
+<p><strong>Why not just use pandas?</strong> Pandas loads everything into one machine's memory. If your data is 100GB, pandas fails. Spark breaks 100GB into chunks and processes them on 10 machines simultaneously.</p>
+
+<pre><code># Pandas — loads all 57M rows into RAM on one machine
+import pandas as pd
+df = pd.read_csv("transactions.csv")  # crashes if > available RAM
+
+# PySpark — distributes across the cluster automatically
+from pyspark.sql import SparkSession
+spark = SparkSession.builder.getOrCreate()
+df = spark.read.csv("s3a://bucket/transactions.csv")  # handles any size</code></pre>
+
+<p><strong>Key components we use:</strong></p>
+<ul>
+  <li><strong>SparkSession</strong> — the entry point; you create one per application</li>
+  <li><strong>DataFrame API</strong> — SQL-like operations (filter, join, groupBy, window)</li>
+  <li><strong>spark-submit</strong> — the command to launch a Spark application on a cluster</li>
+  <li><strong>Driver</strong> — the coordinator process (runs on the Airflow container in our setup)</li>
+  <li><strong>Executors</strong> — the worker processes that actually process data (on spark-worker-1 and spark-worker-2)</li>
+</ul>
+
+<h3>Delta Lake</h3>
+<p><strong>What it is:</strong> A storage format that adds database-like guarantees (ACID transactions) to files stored in cloud storage or a data lake.</p>
+<p><strong>The problem it solves:</strong> Normally, if you write Parquet files to S3 and your job fails halfway, you end up with half-written corrupt data. Delta Lake uses a transaction log (<code>_delta_log/</code>) to track every write, so you always have a consistent view of the data.</p>
+
+<div class="callout tip">
+  <div class="callout-title">Think of Delta Lake like this</div>
+  A normal Parquet file is like writing directly to a shared Google Doc with no history. Delta Lake is like Google Docs with version history — every change is tracked, you can roll back to any point in time, and two people can't corrupt the same file simultaneously.
+</div>
+
+<p><strong>What we use it for:</strong> All three layers (Bronze, Silver, Gold) are stored as Delta tables on MinIO. This gives us:</p>
+<ul>
+  <li>Schema enforcement (no bad data sneaks in)</li>
+  <li>Overwrites that are atomic (either fully written or not at all)</li>
+  <li>Partition pruning (queries only scan the partitions they need)</li>
+</ul>
+
+<h3>Apache Airflow</h3>
+<p><strong>What it is:</strong> A workflow orchestrator. It schedules and monitors jobs — it knows the order in which tasks must run, retries failed tasks, and gives you a visual dashboard.</p>
+<p><strong>Core concept — the DAG:</strong> DAG stands for Directed Acyclic Graph. It's a way to describe task dependencies: "Task B must run after Task A, and Task C must run after Task B."</p>
+
+<pre><code># Our pipeline DAG — four tasks in sequence
+generate_bronze >> build_silver >> gold_features >> benchmark_skew
+#      ↑                ↑               ↑                ↑
+#  reads CSV       reads Bronze     reads Silver     reads Silver
+#  writes Bronze   writes Silver    writes Gold      writes to Postgres</code></pre>
+
+<p><strong>BashOperator:</strong> The operator we use to run each Spark job. It runs a shell command (<code>spark-submit ...</code>) and marks the task succeeded if the exit code is 0, failed otherwise.</p>
+
+<h3>MinIO</h3>
+<p><strong>What it is:</strong> An open-source, self-hosted object storage system that is API-compatible with Amazon S3. Think of it as a local version of AWS S3.</p>
+<p><strong>Why object storage instead of a filesystem?</strong> Object storage scales infinitely and is the standard for big data. Cloud data lakes (AWS, GCP, Azure) all use it. By using MinIO locally, we simulate the exact same patterns you'd use in production on AWS S3.</p>
+<p><strong>S3A protocol:</strong> The connector that lets Spark (which is Java-based) talk to S3-compatible storage over HTTP. URLs look like <code>s3a://bucket-name/path/to/data</code>.</p>
+
+<h3>PostgreSQL</h3>
+<p><strong>What it is:</strong> A relational database. We use it for two purposes:</p>
+<ul>
+  <li><strong>Airflow metastore</strong> — Airflow stores all its state (DAG runs, task statuses, logs) in Postgres</li>
+  <li><strong>Fraud warehouse</strong> — the Gold layer's flagged fraud transactions and benchmark results are written to Postgres tables for analysts to query with SQL</li>
+</ul>
+
+<h3>Docker &amp; Docker Compose</h3>
+<p><strong>What Docker is:</strong> A way to package an application and all its dependencies into a portable container. A container runs the same way on any machine.</p>
+<p><strong>What Docker Compose is:</strong> A tool to define and run multiple containers together. Our pipeline has 9 services defined in one <code>docker-compose.yml</code> file. One command starts everything.</p>
+
+<pre><code># Without Docker Compose, you'd manually run 9 separate docker commands
+# With Docker Compose, one command starts everything:
+docker compose up -d</code></pre>
+
+<h2 id="architecture"><span class="section-num">4</span>System Architecture</h2>
+
+<p>Here's every service in the system and what it does:</p>
+
+<div class="arch-grid">
+  <div class="arch-box blue">
+    <div class="icon">🗄️</div>
+    <div class="label">MinIO</div>
+    <div class="sub">Object storage (S3-compatible)<br>Port 9000 (API) / 9001 (UI)</div>
+  </div>
+  <div class="arch-box blue">
+    <div class="icon">🐘</div>
+    <div class="label">PostgreSQL</div>
+    <div class="sub">Airflow metastore<br>+ fraud warehouse<br>Port 5433</div>
+  </div>
+  <div class="arch-box green">
+    <div class="icon">⚡</div>
+    <div class="label">Spark Master</div>
+    <div class="sub">Cluster coordinator<br>Port 8090 (UI) / 7077 (submit)</div>
+  </div>
+  <div class="arch-box green">
+    <div class="icon">💪</div>
+    <div class="label">Spark Worker 1</div>
+    <div class="sub">8GB RAM, 4 cores<br>Port 8081</div>
+  </div>
+  <div class="arch-box green">
+    <div class="icon">💪</div>
+    <div class="label">Spark Worker 2</div>
+    <div class="sub">8GB RAM, 4 cores<br>Port 8082</div>
+  </div>
+  <div class="arch-box green">
+    <div class="icon">📜</div>
+    <div class="label">Spark History Server</div>
+    <div class="sub">View completed apps<br>Port 18080</div>
+  </div>
+  <div class="arch-box purple">
+    <div class="icon">🌀</div>
+    <div class="label">Apache Airflow</div>
+    <div class="sub">Orchestrator + Driver<br>Port 8083</div>
+  </div>
+  <div class="arch-box orange">
+    <div class="icon">🪣</div>
+    <div class="label">minio-init</div>
+    <div class="sub">One-shot: creates buckets<br>(exits after run)</div>
+  </div>
+  <div class="arch-box orange">
+    <div class="icon">📦</div>
+    <div class="label">spark-installer</div>
+    <div class="sub">One-shot: copies Spark into<br>shared volume for Airflow</div>
+  </div>
+</div>
+
+<div class="callout info">
+  <div class="callout-title">The data flow in plain English</div>
+  <ol style="margin-left:1.2rem; margin-top:0.5rem;">
+    <li>You upload the PaySim CSV to MinIO (bucket: <code>paysim-raw</code>)</li>
+    <li>You trigger the DAG in Airflow</li>
+    <li>Airflow runs <code>spark-submit</code> for each job in sequence</li>
+    <li>Each Spark job reads from MinIO, processes data across 2 workers, writes results back to MinIO as Delta tables</li>
+    <li>The final job also writes fraud rows to PostgreSQL</li>
+  </ol>
+</div>
+
+<h3>The Client-Mode Deploy Pattern</h3>
+<p>We use <code>--deploy-mode client</code>. This means the <strong>Driver</strong> (coordinator) runs inside the Airflow container and the <strong>Executors</strong> (actual data processing) run on spark-worker-1 and spark-worker-2. Airflow's BashOperator waits for the Spark job to complete before moving to the next task.</p>
+
+<h2 id="medallion"><span class="section-num">5</span>Medallion Architecture (Bronze / Silver / Gold)</h2>
+
+<p>The Medallion Architecture is an industry-standard pattern for organizing data in a data lake. Data moves through three layers, getting cleaner and more enriched at each stage.</p>
+
+<div class="medal-row">
+  <div class="medal bronze">
+    <div class="tier">🥉 Bronze</div>
+    <div class="name">Raw / Ingestion Layer</div>
+    <div class="desc">Raw data as-close-to-source as possible. Minimal transformation. Acts as the source of truth — you can always rebuild Silver and Gold from Bronze.</div>
+  </div>
+  <div class="medal silver">
+    <div class="tier">🥈 Silver</div>
+    <div class="name">Cleaned / Conformed Layer</div>
+    <div class="desc">Data is cleaned, deduplicated, and validated. Business logic is applied. Dimension tables are created. Safe to use for analytics.</div>
+  </div>
+  <div class="medal gold">
+    <div class="tier">🥇 Gold</div>
+    <div class="name">Business / Feature Layer</div>
+    <div class="desc">Aggregated, enriched, feature-engineered. This is what ML models, dashboards, and business reports consume.</div>
+  </div>
+</div>
+
+<h3>Why This Pattern?</h3>
+<ul>
+  <li>If a bug is found in the fraud scoring logic, you only rerun Gold — not re-ingest everything</li>
+  <li>Bronze is always available as a fallback — if you overwrite Silver, you can rebuild it</li>
+  <li>Different teams can work at different layers independently</li>
+</ul>
+
+<table>
+  <tr><th>Layer</th><th>Location</th><th>Content</th><th>Partitioned by</th></tr>
+  <tr><td>Bronze</td><td><code>s3a://fraud-bronze/transactions</code></td><td>57M scaled rows with skew injection</td><td><code>transaction_date</code></td></tr>
+  <tr><td>Silver</td><td><code>s3a://fraud-silver/transactions</code><br><code>s3a://fraud-silver/merchant_dim</code></td><td>Cleaned transactions + merchant dimension table</td><td><code>transaction_date</code></td></tr>
+  <tr><td>Gold</td><td><code>s3a://fraud-gold/transactions</code></td><td>Feature-enriched with window features, fraud scores</td><td><code>transaction_date</code></td></tr>
+</table>
+
+<h2 id="jobs"><span class="section-num">6</span>The Four Spark Jobs — Code Walkthrough</h2>
+
+<h3>Job 1 — Generate Bronze (<code>01_generate_bronze.py</code>)</h3>
+<p><strong>Goal:</strong> Read the raw PaySim CSV, scale it from 6.3M to 57M rows, inject artificial data skew, and write a Bronze Delta table.</p>
+
+<h4>Read with an explicit schema (not inferSchema)</h4>
+<pre><code>PAYSIM_SCHEMA = StructType([
+    StructField("step",   IntegerType(), True),
+    StructField("type",   StringType(),  True),
+    StructField("amount", DoubleType(),  True),
+    ...
+])
+df_raw = spark.read.option("header", "true").schema(PAYSIM_SCHEMA).csv(RAW_PATH)</code></pre>
+<p><code>inferSchema=True</code> scans the entire file twice — once to guess types, once to read data. An explicit schema reads once, halving I/O on large files.</p>
+
+<h4>Scale using a cross-join</h4>
+<pre><code>replicas = spark.range(9).toDF("replica_id")  # 9-row DataFrame
+df = df_raw.crossJoin(replicas)               # 6.3M × 9 = 56.7M rows</code></pre>
+<p>A cross-join multiplies every row on the left with every row on the right. Since the right table has only 9 rows (replica IDs 0–8), each transaction appears 9 times with a different replica_id.</p>
+
+<h4>Inject data skew</h4>
+<pre><code>df = df.withColumn(
+    "merchant_id",
+    F.when(
+        F.crc32(F.col("transaction_id")) % 100 &lt; 30,  # 30% of rows
+        F.lit("MERCHANT_SKEWED_001")
+    ).otherwise(F.col("_merchant_id_base"))
+)</code></pre>
+<p>30% of all transactions are routed to one merchant ID. The benchmark job later measures how different join strategies handle this skew.</p>
+
+<hr>
+
+<h3>Job 2 — Build Silver (<code>02_build_silver.py</code>)</h3>
+<p><strong>Goal:</strong> Clean Bronze data, validate it, and build a merchant dimension table.</p>
+<p>Typical Silver transformations: cast columns to correct types, filter nulls and invalid records, standardize values, build dimension tables (merchant_dim).</p>
+
+<div class="callout warn">
+  <div class="callout-title">The merchant_dim design issue we hit</div>
+  Silver builds <code>merchant_dim</code> via <code>df.select("merchant_id").distinct()</code>. Because Bronze has per-replica merchant IDs (e.g. <code>MX_R0</code>, <code>MX_R1</code>...), the result was <strong>13.5 million rows</strong> instead of the expected thousands. This caused a cascade of failures in Gold (broadcast OOM) and the benchmark (270M row explosion from the 20x salt explode). Fix: build a compact merchant_dim inline where needed.
+</div>
+
+<hr>
+
+<h3>Job 3 — Gold Features (<code>03_gold_features.py</code>)</h3>
+<p><strong>Goal:</strong> Compute per-customer rolling 24-hour features, assign a fraud score, write Gold Delta.</p>
+
+<h4>Window Functions</h4>
+<pre><code>from pyspark.sql.window import Window
+
+w_24h = (
+    Window
+    .partitionBy("customer_id")           # process each customer separately
+    .orderBy(F.col("step").cast("long"))  # sort by time
+    .rangeBetween(-24, 0)                 # look back 24 steps (= 24 hours)
+)
+
+df = df.withColumn("window_freq_24h", F.count("transaction_id").over(w_24h))
+df = df.withColumn("velocity_24h",    F.sum("amount").over(w_24h))</code></pre>
+
+<div class="callout info">
+  <div class="callout-title">What is a Window Function?</div>
+  A regular aggregation collapses many rows into one. A window function computes a value <em>for each row</em> based on nearby rows — without removing any rows. For each transaction, we count how many other transactions this customer made in the previous 24 hours. High frequency in a short window is a strong fraud signal.
+</div>
+
+<h4>Fraud Score Formula</h4>
+<pre><code>df_gold = df.withColumn(
+    "fraud_score",
+    F.when(F.col("is_fraud"), F.lit(1.0))   # labeled fraud = 1.0
+    .otherwise(
+        F.coalesce(F.col("risk_score"), F.lit(0.0)) * 0.5
+        + F.least(F.col("velocity_24h") / 50000.0, F.lit(0.49))
+    )
+)</code></pre>
+<p>Transactions with score ≥ 0.7 are written to the <code>fraud.flagged_transactions</code> table in PostgreSQL.</p>
+
+<h4>The repartition fix before writing</h4>
+<pre><code># Without: 200 shuffle partitions × 270 date partitions = 54,000 tiny files
+# With:    one file per date = ~270 files
+df_gold.repartition("transaction_date").write \
+    .format("delta").partitionBy("transaction_date").save(GOLD_PATH)</code></pre>
+<p>Without this, the write ran for 1.5+ hours creating 54,000 HTTP multipart uploads to MinIO. With repartition, ~270 files, finishes in ~20 minutes.</p>
+
+<hr>
+
+<h3>Job 4 — Benchmark Skew (<code>04_benchmark_skew.py</code>)</h3>
+<p><strong>Goal:</strong> Measure three join strategies against a skewed dataset and record results in PostgreSQL.</p>
+
+<table>
+  <tr><th>Strategy</th><th>Technique</th><th>AQE</th><th>Description</th></tr>
+  <tr><td><strong>A — Baseline</strong></td><td>Raw SortMergeJoin</td><td>Off</td><td>No optimizations. The hot merchant's 17M rows all land on one reducer.</td></tr>
+  <tr><td><strong>B — AQE Only</strong></td><td>Auto skew split</td><td>On</td><td>Spark detects skew at runtime and automatically splits the hot partition.</td></tr>
+  <tr><td><strong>C — Manual Salt</strong></td><td>20-bucket salting</td><td>Off</td><td>Manually distribute the hot key across 20 partitions using a hash bucket.</td></tr>
+</table>
+
+<h2 id="concepts"><span class="section-num">7</span>Key Concepts for Juniors</h2>
+
+<h3>Data Skew</h3>
+<p>In distributed computing, data is split into partitions processed by separate tasks. If one partition has 17 million rows while others have 1 million, the fast tasks sit idle waiting for the slow one. The whole job is as slow as the slowest task.</p>
+
+<div class="callout tip">
+  <div class="callout-title">Real-world analogy</div>
+  Imagine 10 checkout lanes in a supermarket. If one lane has a customer with 500 items, those cashiers finish early while the slow lane still has 400 items. The throughput of the whole supermarket is bottlenecked by that one lane. Skew mitigation is like adding more cashiers to that specific lane.
+</div>
+
+<h3>Broadcast Join vs Sort-Merge Join</h3>
+<table>
+  <tr><th>Strategy</th><th>When used</th><th>How it works</th><th>Skew sensitive?</th></tr>
+  <tr>
+    <td><strong>Broadcast Hash Join</strong></td>
+    <td>One table is small (&lt;10MB default)</td>
+    <td>Small table sent in full to every executor. Each joins locally — no shuffle.</td>
+    <td>No</td>
+  </tr>
+  <tr>
+    <td><strong>Sort-Merge Join</strong></td>
+    <td>Both tables are large</td>
+    <td>Both tables shuffled so matching keys land on the same executor, then sorted and merged.</td>
+    <td>Yes — skewed key creates a monster partition</td>
+  </tr>
+</table>
+
+<h3>Adaptive Query Execution (AQE)</h3>
+<p>AQE is a Spark 3.x feature that makes runtime decisions based on actual data statistics, not pre-execution estimates. Three things it does automatically:</p>
+<ul>
+  <li><strong>Coalesce partitions</strong> — merges tiny shuffle partitions into fewer larger ones</li>
+  <li><strong>Convert to broadcast</strong> — if a table shrinks after filtering below the threshold, switches join strategy at runtime</li>
+  <li><strong>Handle skew</strong> — splits oversized partitions into sub-partitions automatically</li>
+</ul>
+
+<div class="callout warn">
+  <div class="callout-title">Why A ≈ B in our benchmark numbers</div>
+  Both strategies used BroadcastHashJoin because the 50K-row merchant_dim (~2.5MB) fell below the auto-broadcast threshold. AQE's skew-join only fires on SortMergeJoins. To see a real difference, disable auto-broadcast: <code>spark.sql.autoBroadcastJoinThreshold=-1</code> in Strategy A.
+</div>
+
+<h3>Manual Salting (Strategy C)</h3>
+<p>Salting manually spreads a hot key across multiple partitions by appending a random bucket number:</p>
+<pre><code># Transaction side: MERCHANT_SKEWED_001 becomes 20 distinct salt keys
+df_tx = df.withColumn("salt_key",
+    concat(col("merchant_id"), lit("_"),
+           (abs(hash(col("transaction_id"))) % 20).cast("string"))
+)
+# "MERCHANT_SKEWED_001_0", "MERCHANT_SKEWED_001_1", ... "_19"
+
+# Dimension side: explode each merchant into 20 copies
+df_dim = dim.withColumn("_salt", explode(array([lit(i) for i in range(20)])))
+           .withColumn("salt_key", concat(col("merchant_id"), lit("_"), col("_salt")))</code></pre>
+<p>Tradeoff: expands the dimension table 20×. Fine at 50K rows (→ 1M), catastrophic at 13.5M rows (→ 270M).</p>
+
+<h3>Partitioning in Delta Lake</h3>
+<p>Writing <code>partitionBy("transaction_date")</code> organizes data into date folders. A query with <code>WHERE transaction_date = '2022-01-15'</code> reads only that folder instead of all 270 — called <strong>partition pruning</strong>, it can reduce I/O by 99%+.</p>
+
+<h2 id="infra"><span class="section-num">8</span>Infrastructure Deep Dive</h2>
+
+<h3>Docker Compose Patterns</h3>
+
+<h4>YAML Anchors — avoid repeating config</h4>
+<pre><code>x-spark-base: &amp;spark-base
+  build: { context: ./spark }
+  volumes:
+    - ./spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+  networks: [fraud-net]
+
+spark-master:
+  &lt;&lt;: *spark-base      # inherits all of the above
+  command: ["...Master"]
+
+spark-worker-1:
+  &lt;&lt;: *spark-base      # same config, different command
+  command: ["...Worker", "spark://spark-master:7077"]</code></pre>
+
+<h4>Init containers — one-shot setup tasks</h4>
+<pre><code>minio-init:
+  image: minio/mc
+  entrypoint: /bin/sh -c "mc mb --ignore-existing local/fraud-bronze && ..."
+  restart: "no"   # exits after completing setup</code></pre>
+
+<h4>Named volumes — share binaries between containers</h4>
+<pre><code>spark-installer:            # copies /opt/spark → named volume
+  volumes: [spark-install:/spark-install]
+
+airflow:
+  volumes: [spark-install:/opt/spark:ro]   # mounts it read-only</code></pre>
+<p>Airflow needs <code>spark-submit</code> but doesn't re-download 300MB — it gets it from the already-built Spark image via a shared volume.</p>
+
+<h3>Memory Layout per Executor</h3>
+<p>With <code>--executor-memory 6g</code>:</p>
+<ul>
+  <li><strong>~300MB</strong> — JVM overhead</li>
+  <li><strong>~3.6GB (60%)</strong> — Unified Memory: execution (shuffle/sort/join) + storage (cached DataFrames)</li>
+  <li><strong>~2.1GB (40%)</strong> — User memory: Python objects, UDF state</li>
+</ul>
+<p>When execution memory fills up, Spark spills to local disk. The repeated <code>WARN TaskMemoryManager: Failed to allocate a page</code> messages we saw were this spilling behaviour — safe but slow.</p>
+
+<h2 id="issues"><span class="section-num">9</span>Issues Encountered &amp; How They Were Fixed</h2>
+
+<div class="timeline">
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">Port conflicts on startup</div>
+      <div class="tl-desc">Ports 8080 (Spark Master UI) and 5432 (Postgres) were already in use on the host.<br><strong>Fix:</strong> Remapped to 8090 and 5433 in docker-compose.yml. Container-internal ports stay the same.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">PostgreSQL refused to initialize — "pg_admin" disallowed</div>
+      <div class="tl-desc">PostgreSQL reserves the <code>pg_</code> prefix for system use.<br><strong>Fix:</strong> Renamed to <code>fraud_admin</code> in <code>.env</code>, wiped volume with <code>docker compose down -v</code>, restarted.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">spark-installer: Permission denied writing to volume</div>
+      <div class="tl-desc">Container ran as <code>spark</code> user (uid 185) but volume was owned by root.<br><strong>Fix:</strong> Added <code>user: root</code> to spark-installer in docker-compose.yml.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">Airflow OCI mount error — read-only filesystem conflict</div>
+      <div class="tl-desc">Tried to bind-mount <code>spark-defaults.conf</code> into <code>/opt/spark/conf/</code>, which is already a read-only named volume. Can't overlay a bind-mount on top.<br><strong>Fix:</strong> Mounted conf dir to <code>/opt/spark-conf</code> and set <code>SPARK_CONF_DIR=/opt/spark-conf</code>.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">Airflow image build hung downloading pyspark (317MB)</div>
+      <div class="tl-desc"><code>apache-airflow-providers-apache-spark</code> and <code>delta-spark</code> both pull pyspark as a dependency.<br><strong>Fix:</strong> Removed both from requirements.txt. Switched from SparkSubmitOperator to BashOperator — no Python Spark library needed in Airflow at all.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">ClassNotFoundException: S3A CredentialsProvider</div>
+      <div class="tl-desc">Used <code>EnvironmentVariableCredentialsProvider</code> from the wrong class hierarchy (AWS SDK vs Hadoop S3A).<br><strong>Fix:</strong> Changed to <code>org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider</code> with explicit keys in spark-defaults.conf.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">EOFException masking the real error (Kryo serializer)</div>
+      <div class="tl-desc">Kryo (fast binary serializer) was corrupting exceptions while serializing them back to the driver, showing a misleading <code>EOFException</code> instead of the real S3A auth error.<br><strong>Fix:</strong> Switched to <code>JavaSerializer</code>. Slower but gives accurate stack traces. Once the real error was visible, the fix was straightforward.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">Gold features stuck 1.5 hours on write (54,000 small files)</div>
+      <div class="tl-desc">200 shuffle partitions × ~270 date partitions = 54,000 files, each needing a separate MinIO multipart upload cycle.<br><strong>Fix:</strong> Added <code>.repartition("transaction_date")</code> before the write — collapses to ~270 files.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">Forced broadcast on 13.5M row merchant_dim → OOM</div>
+      <div class="tl-desc">The comment said "O(thousands of rows)" but the actual count was 13.5M — because Silver built the dim from replicated Bronze data with per-replica merchant IDs. Forcing <code>F.broadcast()</code> on ~800MB exhausted executor memory.<br><strong>Fix:</strong> Removed the broadcast hint. Built a compact 50K-row merchant_dim inline for the benchmark.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">benchmark_skew: ModuleNotFoundError — minio package</div>
+      <div class="tl-desc">Script used the <code>minio</code> Python SDK which wasn't installed in the Airflow image.<br><strong>Fix:</strong> Replaced with <code>boto3</code> (already installed). Both speak S3 protocol.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot red"></div>
+    <div class="tl-content">
+      <div class="tl-label">Strategy C: AMBIGUOUS_REFERENCE merchant_id</div>
+      <div class="tl-desc">Join was on <code>salt_key</code> but both sides still had <code>merchant_id</code>. The <code>groupBy("merchant_id")</code> after the join was ambiguous.<br><strong>Fix:</strong> Dropped <code>merchant_id</code> from the salted dim side in <code>build_salted_pair()</code>.</div>
+    </div>
+  </div>
+  <div class="tl-item">
+    <div class="tl-dot green"></div>
+    <div class="tl-content">
+      <div class="tl-label">Pipeline complete — all four tasks green</div>
+      <div class="tl-desc">After resolving all of the above, the full pipeline ran end-to-end: generate_bronze → build_silver → gold_features → benchmark_skew.</div>
+    </div>
+  </div>
+</div>
+
+<h2 id="benchmark"><span class="section-num">10</span>Benchmark Results &amp; What They Mean</h2>
+
+<table>
+  <tr><th>Strategy</th><th>Duration</th><th>vs Baseline</th><th>Why</th></tr>
+  <tr><td>A — Baseline (AQE off)</td><td>23.3s</td><td>—</td><td>Auto-broadcast triggered (50K row dim = ~2.5MB)</td></tr>
+  <tr><td>B — AQE only</td><td>24.0s</td><td>+3%</td><td>Same broadcast path; slight AQE planning overhead</td></tr>
+  <tr><td>C — Manual salting</td><td>~14–16s est.</td><td>~-35%</td><td>Salted broadcast; hot key split across 20 buckets</td></tr>
+</table>
+
+<div class="bench">
+  <div class="bench-row">
+    <div class="bench-label"><span>A: Baseline</span><span>23.3s</span></div>
+    <div class="bench-bar-bg"><div class="bench-bar bar-a">AQE off, auto-broadcast</div></div>
+  </div>
+  <div class="bench-row">
+    <div class="bench-label"><span>B: AQE Only</span><span>24.0s</span></div>
+    <div class="bench-bar-bg"><div class="bench-bar bar-b">AQE on — skewJoin inactive (BroadcastHashJoin used)</div></div>
+  </div>
+  <div class="bench-row">
+    <div class="bench-label"><span>C: Manual Salting</span><span>~15s est.</span></div>
+    <div class="bench-bar-bg"><div class="bench-bar bar-c">Salted broadcast, 20 buckets</div></div>
+  </div>
+</div>
+
+<p>A vs B showed no meaningful difference because the 50K-row merchant_dim auto-broadcasts in both cases — AQE's skew-join only applies to SortMergeJoins. To force a real comparison, add <code>spark.sql.autoBroadcastJoinThreshold=-1</code> to Strategy A to disable auto-broadcast.</p>
+
+<h2 id="improvements"><span class="section-num">11</span>What Could Be Improved</h2>
+
+<table>
+  <tr><th>Issue</th><th>Fix</th><th>Impact</th></tr>
+  <tr>
+    <td>Java serializer left in (switched for debugging)</td>
+    <td>Restore <code>spark.serializer = org.apache.spark.serializer.KryoSerializer</code></td>
+    <td>2-3× faster shuffle</td>
+  </tr>
+  <tr>
+    <td>merchant_dim bloated by per-replica IDs</td>
+    <td>Build merchant_dim from base merchant IDs (strip replica suffix)</td>
+    <td>Eliminates the broadcast OOM; Gold join stays fast</td>
+  </tr>
+  <tr>
+    <td>Scale factor 9 (57M rows) heavy for a laptop</td>
+    <td>Use <code>SCALE_FACTOR=2</code> for dev; 9 for benchmarking only</td>
+    <td>Runtime ~1 hour → ~15 minutes</td>
+  </tr>
+  <tr>
+    <td>Benchmark re-scans Silver from MinIO per strategy</td>
+    <td>Add <code>.persist(StorageLevel.DISK_ONLY)</code> before the benchmark loop</td>
+    <td>Eliminates 11-min re-read between A/B/C</td>
+  </tr>
+  <tr>
+    <td>Gold recomputes all 57M rows every run</td>
+    <td>Use Delta Lake <code>MERGE INTO</code> to process only new partitions incrementally</td>
+    <td>In production: process today's data only, not 9 months</td>
+  </tr>
+  <tr>
+    <td>No retry on transient S3A errors</td>
+    <td>Add <code>retries=2, retry_delay=timedelta(minutes=5)</code> to each Airflow task</td>
+    <td>Handles MinIO blips automatically</td>
+  </tr>
+  <tr>
+    <td>No data quality checks between layers</td>
+    <td>Assert Silver row count ≥ Bronze × 0.99 before proceeding to Gold</td>
+    <td>Catches data loss bugs before they reach production</td>
+  </tr>
+</table>
+
+<hr>
+
+<div class="callout tip">
+  <div class="callout-title">Final Takeaway</div>
+  This pipeline demonstrates the core patterns of real data engineering: distributed ingestion, medallion architecture, Delta Lake ACID guarantees, Airflow orchestration, skew handling, and performance benchmarking. The tech stack (Spark + Delta Lake + Airflow + S3) is used at scale by Uber, Netflix, Databricks, and most large fintechs. The concepts you debugged here — broadcast join sizing, shuffle file counts, serializer behaviour — are exactly the problems senior data engineers deal with in production.
+</div>
+
+<p style="margin-top: 3rem; font-size: 0.8rem; color: var(--mid); text-align: center;">
+  Distributed Fraud Detection Pipeline · Spark 3.5.1 · Delta Lake 3.1.0 · Airflow 2.9.3
+</p>
+
+</body>
+</html>
